@@ -9,14 +9,12 @@
   let lastSent = '';
   let lastStart = 0;
 
-  const storageKey = email => (CFG.STORAGE_PREFIX || 'ai-learning-sync-v1:') + email.toLowerCase();
-  const pendingKey = email => storageKey(email) + ':pending';
+  const {pendingKey} = AI_AUTH;
+  let signingIn = false;
   const status = message => {
     const el = document.getElementById('syncStatus');
     if (el) el.textContent = message;
   };
-
-  userKey = function () { return storageKey(profile?.email || ''); };
 
   saveStore = function () {
     if (!profile?.email || !data?.store) return;
@@ -67,20 +65,13 @@
     }
   }
 
-  function decodeGoogleCredential(token) {
-    const part = String(token || '').split('.')[1];
-    if (!part) throw new Error('無法取得 Google 帳號資訊');
-    const base64 = part.replace(/-/g, '+').replace(/_/g, '/');
-    const bytes = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '='));
-    return JSON.parse(decodeURIComponent(Array.from(bytes, c => '%' + c.charCodeAt(0).toString(16).padStart(2, '0')).join('')));
-  }
-
   async function signIn(response) {
+    if (signingIn) return;
+    signingIn = true;
     const msg = document.getElementById('loginMessage');
     try {
-      const account = response && typeof response.credential === "string" ? decodeGoogleCredential(response.credential) : response;
-      const email = String(account.email || '').trim().toLowerCase();
-      if (!email.includes('@')) throw new Error('Google 帳號未提供 Email');
+      const account = AI_AUTH.account(response);
+      const {email} = account;
       msg.textContent = '正在讀取學習紀錄…';
       const loaded = await AI_BRIDGE.login(email, account.name || '');
       const remote = loaded.store;
@@ -103,8 +94,7 @@
       }
       localStorage.setItem(materialKey, JSON.stringify(savedMaterials));
       profile = {email, name: account.name || email, picture: account.picture || ''};
-      sessionStorage.setItem('ai-learning-current-email', email);
-      sessionStorage.setItem('ai-learning-current-name', profile.name);
+      AI_AUTH.remember(profile);
 
       let store = remote;
       const pending = localStorage.getItem(pendingKey(email));
@@ -134,39 +124,16 @@
     } catch (error) {
       profile = null;
       data = null;
+      AI_AUTH.clear();
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('loginScreen').classList.remove('hidden');
       msg.textContent = '無法登入／讀取：' + error.message;
+    } finally {
+      signingIn = false;
     }
   }
 
-  // 覆寫 app.js 在 DOMContentLoaded 時會呼叫的初始化函式。
-  initLocalApp = function () {
-    document.getElementById('appShell').classList.add('hidden');
-    document.getElementById('loginScreen').classList.remove('hidden');
-    const msg = document.getElementById('loginMessage');
-    if (!AI_BRIDGE.configured() || !CFG.GOOGLE_CLIENT_ID || CFG.GOOGLE_CLIENT_ID.includes('PASTE_')) {
-      msg.textContent = '請先完成 config.js 的兩項設定，再重新整理網頁。';
-      return;
-    }
-    let attempts = 0;
-    const setup = () => {
-      if (!window.google?.accounts?.id) {
-        if (++attempts < 40) setTimeout(setup, 500);
-        else msg.textContent = '無法載入 Google 登入，請檢查網路後重新整理。';
-        return;
-      }
-      google.accounts.id.initialize({client_id: CFG.GOOGLE_CLIENT_ID, callback: signIn, auto_select: false});
-      google.accounts.id.renderButton(document.getElementById('googleButton'), {
-        theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with', width: 300
-      });
-      if (!sessionStorage.getItem('ai-learning-current-email')) msg.textContent = '請使用個人 Google 帳號登入。';
-    };
-    setup();
-    const rememberedEmail = sessionStorage.getItem('ai-learning-current-email');
-    if (rememberedEmail && rememberedEmail.includes('@')) {
-      msg.textContent = '正在接續學習紀錄…';
-      signIn({email: rememberedEmail, name: sessionStorage.getItem('ai-learning-current-name') || ''});
-    }
-  };
+  window.addEventListener('DOMContentLoaded', () => AI_AUTH.prepare(signIn));
 
   document.getElementById('syncStatus').addEventListener('click', () => { if (queued) flush(true); });
   document.getElementById('logoutBtn').addEventListener('click', async () => {
@@ -176,19 +143,17 @@
     if (scheduled) { clearTimeout(scheduled); scheduled = null; }
     await flush(true);
     try { await AI_BRIDGE.logout(email); } catch (error) { console.warn('登出紀錄未寫入', error); }
-    google?.accounts?.id?.disableAutoSelect();
     profile = null;
     data = null;
     queued = null;
     lastSent = '';
-    sessionStorage.removeItem('ai-learning-current-email');
-    sessionStorage.removeItem('ai-learning-current-name');
+    AI_AUTH.clear();
     document.getElementById('appShell').classList.add('hidden');
     document.getElementById('loginScreen').classList.remove('hidden');
     document.getElementById('loginMessage').textContent = '已登出，請重新使用 Google 帳號登入。';
   });
 
-  window.addEventListener('visibilitychange', () => {
+  document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden' && queued) flush(true);
   });
   window.addEventListener('pageshow', () => {

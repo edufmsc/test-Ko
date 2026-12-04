@@ -1,6 +1,5 @@
 'use strict';
 
-const CFG = window.AI_LMS_CONFIG || {};
 const $ = id => document.getElementById(id);
 
 const DAY_META = [
@@ -47,8 +46,8 @@ function todayLocal(){
 function loadContext(){
   const params = new URLSearchParams(location.search);
   const dayNo = Math.max(1, Math.min(20, Math.floor(Number(params.get('day'))) || 1));
-  const email = sessionStorage.getItem('ai-learning-current-email') || '';
-  const storageKey = email ? (CFG.STORAGE_PREFIX || 'ai-learning-sync-v1:') + email : '';
+  const email = AI_AUTH.current()?.email || '';
+  const storageKey = email ? AI_AUTH.storageKey(email) : '';
   let store = null;
   if (storageKey) try { store = JSON.parse(localStorage.getItem(storageKey) || 'null'); } catch (_) {}
   return {dayNo, email, store, storageKey};

@@ -1,12 +1,12 @@
 'use strict';
 
 (() => {
-  const email = sessionStorage.getItem('ai-learning-current-email');
+  const email = AI_AUTH.current()?.email;
   if (!email) {
     location.replace('index.html');
     return;
   }
-  const pendingKey = (window.AI_LMS_CONFIG.STORAGE_PREFIX || 'ai-learning-sync-v1:') + email + ':pending';
+  const pendingKey = AI_AUTH.pendingKey(email);
   let inFlight = false;
   let queued = null;
 
@@ -22,8 +22,6 @@
         queued = null;
         localStorage.removeItem(pendingKey);
         if (status) status.textContent = '補登內容已同步至試算表。';
-      } else {
-        setTimeout(send, 0);
       }
     } catch (error) {
       if (status) status.textContent = '同步失敗：' + error.message + '。資料已留在此瀏覽器，請再按一次儲存。';
