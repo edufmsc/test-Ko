@@ -60,3 +60,18 @@
       }
     }
   
+
+/* A remembered account opens its destination immediately, never the sign-in card. */
+html.resuming-session #loginScreen{display:none!important}
+html.resuming-session #homeApp.hidden,html.resuming-session #appShell.hidden{display:block!important}
+html.resuming-session #appShell>main{opacity:.72}
+html.resuming-session #sidebarDay,html.resuming-session #sidebarLevel,html.resuming-session #sidebarCheckProgress,html.resuming-session #sidebarCourse,html.resuming-session #sidebarLevelInfo{visibility:hidden}
+.session-notice{display:none;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:70;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 32px);padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.97);box-shadow:0 6px 24px rgba(41,85,119,.14);color:var(--blue2);font-size:.84rem;line-height:1.5}
+html.resuming-session .session-notice{display:flex}
+.session-indicator{width:14px;height:14px;flex:0 0 14px;border:2px solid #cbdfea;border-top-color:var(--blue);border-radius:50%;animation:session-spin .8s linear infinite}
+.session-notice.failed{border-color:#e5cda7;color:#87541d}
+.session-notice.failed .session-indicator{animation:none;border:0;border-radius:50%;background:#b77c34;width:8px;height:8px;flex-basis:8px}
+.session-notice button{flex-shrink:0;border:0;border-radius:8px;padding:5px 9px;background:var(--blue);color:#fff;font-size:.78rem;font-weight:800}
+.session-notice button[hidden]{display:none}
+@keyframes session-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.session-indicator{animation:none}}

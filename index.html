@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="AI 學習平台：瀏覽課程、查看進度，接續你的 AI 工作實作。">
   <title>AI 學習首頁｜Learning System</title>
-  <link rel="stylesheet" href="system.css?v=20261203-1">
-  <link rel="stylesheet" href="home.css?v=20261203-1">
+  <script>try{if((sessionStorage.getItem('ai-learning-current-email')||'').includes('@'))document.documentElement.classList.add('resuming-session')}catch(_){}</script>
+  <link rel="stylesheet" href="system.css?v=20261204-1">
+  <link rel="stylesheet" href="home.css?v=20261204-1">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body class="home-page">
@@ -65,9 +66,9 @@
         <section id="progress" class="portal-section" aria-labelledby="progressTitle">
           <div class="portal-section-heading"><div><p class="portal-kicker">YOUR PROGRESS</p><h2 id="progressTitle">我的學習概況</h2></div></div>
           <div class="portal-stats">
-            <article><span>完成天數</span><strong id="homeCompleted">0 / 20</strong><small>AI 工作應用</small></article>
-            <article><span>累積學習</span><strong id="homeMinutes">0 分</strong><small>持續練習中</small></article>
-            <article><span>已建立作品</span><strong id="homePortfolio">0 件</strong><small>累積自己的成果</small></article>
+            <article><span>完成天數</span><strong id="homeCompleted">— / 20</strong><small>AI 工作應用</small></article>
+            <article><span>累積學習</span><strong id="homeMinutes">—</strong><small>持續練習中</small></article>
+            <article><span>已建立作品</span><strong id="homePortfolio">—</strong><small>累積自己的成果</small></article>
           </div>
           <p id="homeStatus" class="portal-status" role="status">正在讀取學習紀錄…</p>
         </section>
@@ -78,7 +79,7 @@
             <article class="portal-course-card">
               <div class="portal-course-top"><span class="portal-course-label">目前開放</span><span>20 天實作</span></div>
               <h3>AI 工作應用</h3><p>從基礎提示詞到文件、資料與工作流程，循序完成每日任務與成果紀錄。</p>
-              <div class="portal-course-bottom"><span id="homeNextDay">從 DAY 01 開始</span><a href="course.html">進入課程 →</a></div>
+              <div class="portal-course-bottom"><span id="homeNextDay">正在讀取進度…</span><a href="course.html">進入課程 →</a></div>
             </article>
             <article class="portal-course-card portal-course-future" aria-label="未來課程，規劃中">
               <div class="portal-course-top"><span class="portal-course-label">規劃中</span></div>
@@ -91,8 +92,9 @@
       </main>
     </div>
   </div>
-  <script src="config.js?v=20261203-1"></script>
-  <script src="bridge.js?v=20261203-1"></script>
-  <script src="home.js?v=20261203-1"></script>
+  <div id="sessionNotice" class="session-notice" role="status" aria-live="polite"><span class="session-indicator" aria-hidden="true"></span><span id="sessionNoticeText">正在讀取學習紀錄…</span><button id="sessionRetry" type="button" hidden>重新讀取</button></div>
+  <script src="config.js?v=20261204-1"></script>
+  <script src="bridge.js?v=20261204-1"></script>
+  <script src="home.js?v=20261204-1"></script>
 </body>
 </html>

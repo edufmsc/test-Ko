@@ -11,6 +11,12 @@
 
   const {pendingKey} = AI_AUTH;
   let signingIn = false;
+  const main = document.querySelector('#appShell > main');
+  const logoutButton = document.getElementById('logoutBtn');
+  function setReadOnly(value) {
+    main.inert = value;
+    main.setAttribute('aria-busy', String(value));
+  }
   const status = message => {
     const el = document.getElementById('syncStatus');
     if (el) el.textContent = message;
@@ -69,10 +75,18 @@
     if (signingIn) return;
     signingIn = true;
     const msg = document.getElementById('loginMessage');
+    const resumed = !response?.credential && !!AI_AUTH.current();
+    logoutButton.disabled = true;
+    setReadOnly(true);
     try {
       const account = AI_AUTH.account(response);
       const {email} = account;
-      msg.textContent = '正在讀取學習紀錄…';
+      if (resumed) {
+        AI_AUTH.resumeNotice('正在讀取課程與學習紀錄…');
+        document.getElementById('userName').textContent = account.name;
+        document.getElementById('userEmail').textContent = email;
+        status('正在讀取紀錄…');
+      } else msg.textContent = '正在讀取學習紀錄…';
       const loaded = await AI_BRIDGE.login(email, account.name || '');
       const remote = loaded.store;
       (loaded.catalog.courses || []).forEach(course => {
@@ -121,24 +135,44 @@
       if (returnId) requestAnimationFrame(() => document.getElementById(returnId)?.scrollIntoView());
       status('已讀取雲端紀錄');
       if (!remote || JSON.stringify(data.store) !== lastSent) saveStore();
+      setReadOnly(false);
+      AI_AUTH.finishResume();
     } catch (error) {
       profile = null;
       data = null;
-      AI_AUTH.clear();
       document.getElementById('appShell').classList.add('hidden');
-      document.getElementById('loginScreen').classList.remove('hidden');
-      msg.textContent = '無法登入／讀取：' + error.message;
+      if (resumed) {
+        status('讀取失敗，點此重試');
+        AI_AUTH.resumeNotice('讀取失敗：' + error.message, true);
+      } else {
+        AI_AUTH.clear();
+        AI_AUTH.finishResume();
+        document.getElementById('loginScreen').classList.remove('hidden');
+        msg.textContent = '無法登入／讀取：' + error.message;
+      }
     } finally {
       signingIn = false;
+      logoutButton.disabled = false;
     }
   }
 
   window.addEventListener('DOMContentLoaded', () => AI_AUTH.prepare(signIn));
 
-  document.getElementById('syncStatus').addEventListener('click', () => { if (queued) flush(true); });
-  document.getElementById('logoutBtn').addEventListener('click', async () => {
-    const email = profile?.email;
+  function retryRead() {
+    const account = AI_AUTH.current();
+    if (account && !profile) signIn(account);
+  }
+  document.getElementById('sessionRetry').addEventListener('click', retryRead);
+  document.getElementById('syncStatus').addEventListener('click', () => {
+    if (queued) flush(true);
+    else retryRead();
+  });
+  logoutButton.addEventListener('click', async () => {
+    if (signingIn) return;
+    const email = profile?.email || AI_AUTH.current()?.email;
     if (!email) return;
+    signingIn = true;
+    logoutButton.disabled = true;
     if (timer.running) document.getElementById('timerToggle').click();
     if (scheduled) { clearTimeout(scheduled); scheduled = null; }
     await flush(true);
@@ -148,9 +182,13 @@
     queued = null;
     lastSent = '';
     AI_AUTH.clear();
+    AI_AUTH.finishResume();
+    setReadOnly(true);
     document.getElementById('appShell').classList.add('hidden');
     document.getElementById('loginScreen').classList.remove('hidden');
     document.getElementById('loginMessage').textContent = '已登出，請重新使用 Google 帳號登入。';
+    signingIn = false;
+    logoutButton.disabled = false;
   });
 
   document.addEventListener('visibilitychange', () => {

@@ -129,11 +129,23 @@ window.AI_AUTH = (() => {
   }
   function current() {
     const email = sessionStorage.getItem(emailKey);
-    return email ? {email, name: sessionStorage.getItem(nameKey) || email} : null;
+    return email?.includes('@') ? {email, name: sessionStorage.getItem(nameKey) || email} : null;
+  }
+  function resumeNotice(message, failed = false) {
+    document.documentElement.classList.add('resuming-session');
+    const notice = document.getElementById('sessionNotice');
+    if (!notice) return;
+    notice.classList.toggle('failed', failed);
+    document.getElementById('sessionNoticeText').textContent = message;
+    document.getElementById('sessionRetry').hidden = !failed;
+  }
+  function finishResume() {
+    document.documentElement.classList.remove('resuming-session');
   }
   function prepare(onAccount, width = 300) {
     const message = document.getElementById('loginMessage');
     if (!AI_BRIDGE.configured() || !String(config.GOOGLE_CLIENT_ID || '').endsWith('.apps.googleusercontent.com')) {
+      finishResume();
       message.textContent = '請先完成 config.js 的 Google 用戶端 ID 與 Apps Script 網址設定。';
       return;
     }
@@ -155,5 +167,5 @@ window.AI_AUTH = (() => {
     }
     setup();
   }
-  return {account, remember, clear, current, prepare, storageKey, pendingKey};
+  return {account, remember, clear, current, prepare, storageKey, pendingKey, resumeNotice, finishResume};
 })();
